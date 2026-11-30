@@ -181,6 +181,29 @@ test("paint: classDef/style render, and the Mark select writes a class", async (
   await expectCode(editor).not.toContain("class b added");
 });
 
+test("paint: the Class field shows a custom class and applies any classDef", async ({ page }) => {
+  const editor = await openEditor(page, "Flowchart");
+  await setCode(
+    editor,
+    "flowchart LR\n  s1[Start] --> s2[Broken]\n  subgraph g[Group]\n    s3[In]\n  end\n  classDef breaks fill:#fee2e2,stroke:#dc2626\n  classDef ok fill:#dcfce7\n  class s2 breaks\n",
+  );
+  await element(editor, "s2").click();
+  const classes = editor.getByRole("group", { name: "Classes" });
+  await expect(classes.getByText("breaks")).toBeVisible();
+
+  await classes.getByLabel("Add class").selectOption("ok");
+  await expectCode(editor).toMatch(/class s2 breaks\n\s*class s2 ok/);
+  await classes.getByRole("button", { name: "Remove class breaks" }).click();
+  await expectCode(editor).not.toContain("class s2 breaks");
+  await expectCode(editor).toContain("class s2 ok");
+
+  // a subgraph takes classes from the same field
+  await element(editor, "g").locator("text").click();
+  await expect(editor.getByRole("heading", { name: "Subgraph" })).toBeVisible();
+  await editor.getByRole("group", { name: "Classes" }).getByLabel("Add class").selectOption("breaks");
+  await expectCode(editor).toContain("class g breaks");
+});
+
 test("move mode drags a node into a subgraph and back out", async ({ page }) => {
   const editor = await openEditor(page, "Flowchart");
   await setCode(editor, "flowchart LR\n  x[Loose] --> b\n  subgraph after[After]\n    b[Inside]\n  end\n");

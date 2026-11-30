@@ -590,6 +590,24 @@ kbd {
 .property-window .connector-end label { flex: 1; min-width: 0; }
 .property-window .endpoint-jump { flex: none; width: var(--control-h); padding: 0; }
 .property-window .swap-ends { margin-top: 8px; }
+/* an element's classes: removable chips, each with its classDef's fill */
+.property-window .class-field { margin-top: 10px; }
+.property-window .field-label { color: var(--ink-3); font-size: 12px; }
+.property-window .class-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+.property-window .class-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 2px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--chrome);
+  font-size: 12px;
+}
+.property-window .class-swatch { width: 10px; height: 10px; border: 1px solid; border-radius: 3px; }
+.property-window .class-chip button { height: 18px; width: 18px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--ink-3); }
+.property-window .class-chip button:hover { background: var(--hover); color: var(--ink); }
 
 /* ── review surface ─────────────────────────────────────────────────── */
 .review-app {
