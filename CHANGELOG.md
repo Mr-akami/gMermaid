@@ -1,5 +1,14 @@
 # Changelog
 
+## [v2026.1130.0](https://github.com/Mr-akami/gMermaid/compare/v2026.1126.0...v2026.1130.0) - 2026-11-30
+
+### Other changes
+- feat(flowchart): property window lists and edits an element's classes by @Mr-akami in https://github.com/Mr-akami/gMermaid/pull/93
+- feat(flowchart): style palette and save-as-classDef in the property window by @Mr-akami in https://github.com/Mr-akami/gMermaid/pull/95
+- feat(state): classDef, class, ::: and style round trip on simple states by @Mr-akami in https://github.com/Mr-akami/gMermaid/pull/96
+- feat(markdown): open, save and hand back whole .md files by @Mr-akami in https://github.com/Mr-akami/gMermaid/pull/97
+- feat(markdown): edit a .md as one document in the file session by @Mr-akami in https://github.com/Mr-akami/gMermaid/pull/98
+
 ## [v2026.1126.0](https://github.com/Mr-akami/gMermaid/compare/v2026.1120.1...v2026.1126.0) - 2026-11-26
 
 ### Other changes
