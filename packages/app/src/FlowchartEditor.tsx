@@ -337,6 +337,13 @@ export function FlowchartEditor({ loadRequest, initialCode, mode = "standalone",
             classDefs={ir.classDefs ?? []}
             onSetClasses={(classes) => selected && !selectedEdge && h.dispatch({ type: "setStyle", id: selected.id, classes })}
             onSetMark={setMark}
+            onSaveStyleAsClass={(name) => {
+              if (!selected || selectedEdge || !selected.style) return;
+              const txn = `class-from-style:${selected.id}:${name}`;
+              h.dispatch({ type: "defineClass", name, style: selected.style }, txn);
+              h.dispatch({ type: "setStyle", id: selected.id, classes: [...((selected as { classes?: readonly string[] }).classes ?? []), name], style: "" }, txn);
+              h.endEdit();
+            }}
             onChangeStyle={(style) => selected && h.dispatch({ type: "setStyle", id: selected.id, style }, `style:${selected.id}`)}
             onDelete={() => deleteSelected(shell.selection.ids)}
             onEditStart={() => {}}

@@ -204,6 +204,28 @@ test("paint: the Class field shows a custom class and applies any classDef", asy
   await expectCode(editor).toContain("class g breaks");
 });
 
+test("paint: a palette swatch writes standard mermaid style, and saves as a classDef", async ({ page }) => {
+  const editor = await openEditor(page, "Flowchart");
+  await setCode(editor, "flowchart LR\n  a[A] --> b[B]\n");
+  await element(editor, "a").click();
+  await editor.getByRole("group", { name: "Palette" }).getByRole("button", { name: "Blue" }).click();
+  await expectCode(editor).toContain("style a fill:#dbeafe,stroke:#2563eb,color:#1e3a8a");
+  await expect(element(editor, "a").locator("rect").first()).toHaveAttribute("fill", "#dbeafe");
+  await expect(editor.locator(".code-warnings")).toHaveCount(0);
+
+  await editor.getByLabel("New class name").fill("info");
+  await editor.getByRole("button", { name: "Save as class" }).click();
+  await expectCode(editor).toContain("classDef info fill:#dbeafe,stroke:#2563eb,color:#1e3a8a");
+  await expectCode(editor).toContain("class a info");
+  await expectCode(editor).not.toContain("style a");
+  await expect(editor.getByRole("group", { name: "Classes" }).getByText("info")).toBeVisible();
+
+  // an edge takes only the stroke
+  await element(editor, "edge-1").locator("path").first().click({ force: true });
+  await editor.getByRole("group", { name: "Palette" }).getByRole("button", { name: "Red" }).click();
+  await expectCode(editor).toContain("linkStyle 0 stroke:#dc2626");
+});
+
 test("move mode drags a node into a subgraph and back out", async ({ page }) => {
   const editor = await openEditor(page, "Flowchart");
   await setCode(editor, "flowchart LR\n  x[Loose] --> b\n  subgraph after[After]\n    b[Inside]\n  end\n");

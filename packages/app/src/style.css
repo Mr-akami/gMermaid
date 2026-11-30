@@ -608,6 +608,14 @@ kbd {
 .property-window .class-swatch { width: 10px; height: 10px; border: 1px solid; border-radius: 3px; }
 .property-window .class-chip button { height: 18px; width: 18px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--ink-3); }
 .property-window .class-chip button:hover { background: var(--hover); color: var(--ink); }
+/* palette: swatches that write fill/stroke/color into the Style field */
+.property-window .palette { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.property-window .swatch { width: 20px; height: 20px; padding: 0; border: 1.5px solid; border-radius: 5px; }
+.property-window .swatch:hover { transform: scale(1.12); }
+.property-window .swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.property-window .save-class { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 8px; }
+.property-window .save-class input:not([type]) { flex: 1; min-width: 0; width: auto; margin-top: 0; }
+.property-window .save-class .hint { flex-basis: 100%; margin: 0; }
 
 /* ── review surface ─────────────────────────────────────────────────── */
 .review-app {

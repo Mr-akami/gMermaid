@@ -14,7 +14,7 @@ import {
   type FlowchartSubgraph,
 } from "@gmermaid/ir";
 import { ConnectorEnds, distinctNames, type ConnectorEndpointOption } from "./ConnectorEnds";
-import { ClassField } from "./PaintControls";
+import { ClassField, StyleField } from "./PaintControls";
 
 /** Everything a flowchart edge may attach to: a node OR a subgraph (mermaid
  * spells both), named the way the canvas names them. */
@@ -73,6 +73,9 @@ export interface PropertyWindowProps {
   readonly onSetMark: (mark: FlowchartDiffMark | null) => void;
   /** Raw mermaid `style` text (`fill:#f00,stroke:#333`); "" clears. */
   readonly onChangeStyle: (style: string) => void;
+  /** Move a node's / subgraph's own style into a new classDef `name` and
+   * apply that class instead. */
+  readonly onSaveStyleAsClass: (name: string) => void;
   readonly onDelete: () => void;
   readonly onEditStart: () => void;
   readonly onEditEnd: () => void;
@@ -115,17 +118,16 @@ function PaintFields(props: PropertyWindowProps) {
       {!("line" in element) && (
         <ClassField classes={element.classes ?? []} classDefs={props.classDefs} onChange={props.onSetClasses} />
       )}
-      <label>
-        Style
-        <input
-          aria-label="Style"
-          placeholder="fill:#eef,stroke:#33f"
-          value={element.style ?? ""}
-          onFocus={props.onEditStart}
-          onBlur={props.onEditEnd}
-          onChange={(e) => props.onChangeStyle(e.target.value)}
-        />
-      </label>
+      <StyleField
+        style={element.style ?? ""}
+        target={"line" in element ? "line" : "shape"}
+        onChange={props.onChangeStyle}
+        onEditStart={props.onEditStart}
+        onEditEnd={props.onEditEnd}
+        saveAsClass={
+          "line" in element ? undefined : { taken: props.classDefs.map((d) => d.name), onSave: props.onSaveStyleAsClass }
+        }
+      />
     </>
   );
 }
