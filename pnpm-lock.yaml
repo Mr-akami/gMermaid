@@ -109,6 +109,8 @@ importers:
         specifier: workspace:*
         version: link:../ir
 
+  packages/markdown-doc: {}
+
   packages/mcp:
     dependencies:
       '@modelcontextprotocol/ext-apps':
@@ -136,6 +138,9 @@ importers:
       '@gmermaid/ir':
         specifier: workspace:*
         version: link:../ir
+      '@gmermaid/markdown-doc':
+        specifier: workspace:*
+        version: link:../markdown-doc
       '@gmermaid/mermaid-codegen':
         specifier: workspace:*
         version: link:../mermaid-codegen

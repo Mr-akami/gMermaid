@@ -8,6 +8,7 @@
     { "path": "packages/mermaid-parser" },
     { "path": "packages/xstate" },
     { "path": "packages/clipboard" },
+    { "path": "packages/markdown-doc" },
     { "path": "packages/app" }
   ]
 }

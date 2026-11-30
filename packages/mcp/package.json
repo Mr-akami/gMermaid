@@ -35,6 +35,7 @@
   "devDependencies": {
     "@gmermaid/app": "workspace:*",
     "@gmermaid/ir": "workspace:*",
+    "@gmermaid/markdown-doc": "workspace:*",
     "@gmermaid/mermaid-codegen": "workspace:*",
     "@gmermaid/mermaid-parser": "workspace:*",
     "@gmermaid/xstate": "workspace:*",
