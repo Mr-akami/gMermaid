@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./icons";
 import type { EditorShell } from "./useEditorShell";
 import { setCodePaneWidth, useCodePaneOpen, useCodePaneShortcut } from "./codePaneOpen";
+import { KeyScopeContext } from "./keyScope";
 
 // Every editor's chrome, in three layers so the ten editors cannot drift
 // apart again:
@@ -51,7 +52,8 @@ export interface EditorToolbarProps {
 export function EditorToolbar({ shell, history, file, tools, settings, modes, selectionActions, prompt, notice, tip }: EditorToolbarProps) {
   const slots = useContext(AppBarContext);
   const [codeOpen, setCodeOpen] = useCodePaneOpen();
-  useCodePaneShortcut(slots === null || slots.active);
+  const keysActive = useContext(KeyScopeContext);
+  useCodePaneShortcut((slots === null || slots.active) && keysActive);
   const fileButtons = file && (
     <>
       <button className="btn" onClick={file.open} aria-label="Open…" title="Open a .mmd file">

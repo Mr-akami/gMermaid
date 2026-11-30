@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { marqueeHits, type DiagramLayout } from "@gmermaid/layout";
 import { DIAGRAM_ROOT_ATTR, MIN_SCALE, type MenuRequest, type SelectionGestures, type Viewport } from "@gmermaid/renderer";
 import type { DiagramIR } from "@gmermaid/ir";
 import { copySelection, pasteInto } from "@gmermaid/clipboard";
+import { KeyScopeContext } from "./keyScope";
 import { readClipboardText, writeClipboardText } from "./systemClipboard";
 
 // The behaviour every editor shell owes the user, written once: the camera
@@ -335,6 +336,8 @@ export function useEditorShell<IR extends DiagramIR>(opts: EditorShellOptions<IR
   };
 
   // --- keyboard -----------------------------------------------------------
+  const keysActive = useRef(true);
+  keysActive.current = useContext(KeyScopeContext);
   const keys = useRef({ copyNow, pasteNow, cutNow, deleteSelection, closeMenu, setMarqueeMode, idsRef });
   keys.current = { copyNow, pasteNow, cutNow, deleteSelection, closeMenu, setMarqueeMode, idsRef };
 
@@ -342,7 +345,7 @@ export function useEditorShell<IR extends DiagramIR>(opts: EditorShellOptions<IR
     function onKeyDown(e: KeyboardEvent) {
       const node = canvasRef.current;
       // only the editor on screen answers; the other nine are display:none
-      if (node === null || node.offsetParent === null) return;
+      if (node === null || node.offsetParent === null || !keysActive.current) return;
       // the user's own copy and paste inside a field or the code pane is
       // theirs; we never take those keys
       if (isTyping(e.target)) return;
