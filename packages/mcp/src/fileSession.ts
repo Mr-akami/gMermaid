@@ -267,6 +267,7 @@ export class FileSessionServer {
             sessionId: this.id,
             token: this.token,
             file: this.opts.displayName,
+            ...(this.#markdown ? { format: "markdown" } : {}),
             title: this.opts.title,
           }),
         );

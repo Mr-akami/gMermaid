@@ -163,6 +163,10 @@ describe("FileSessionServer on a Markdown file", () => {
 
   afterEach(() => mdServer.close());
 
+  it("tells the page it is a Markdown document", async () => {
+    expect(await (await fetch(mdInfo.url)).text()).toContain('"format":"markdown"');
+  });
+
   it("sends the whole document as a markdown snapshot", async () => {
     const events = await fetch(`${mdInfo.origin}/api/events?token=${mdInfo.token}`);
     expect(await nextEvent(events, "file")).toEqual({ text: DOC, kind: "markdown" });

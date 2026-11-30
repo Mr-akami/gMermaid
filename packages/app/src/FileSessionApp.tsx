@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DIAGRAMS, type DiagramKind } from "./diagrams";
+import { SessionHeader, sessionStatus, type SaveState } from "./SessionHeader";
 
 // The editor for a file an agent shared with `gmermaid open`. The file is the
 // master copy: what arrives here is the file as it stands (on open, and every
@@ -20,8 +21,8 @@ export interface FileSessionApi {
   subscribe(onFile: (s: FileSnapshot) => void, onLost: () => void): () => void;
   /** Resolves true when the file was written, false when the text was the
    * file's own (the editor echoing what it just loaded). */
-  save(mermaid: string): Promise<boolean>;
-  handBack(mermaid: string, comment: string): Promise<{ round: number }>;
+  save(text: string): Promise<boolean>;
+  handBack(text: string, comment: string): Promise<{ round: number }>;
 }
 
 export interface FileSessionAppProps {
@@ -29,8 +30,6 @@ export interface FileSessionAppProps {
   readonly title?: string | undefined;
   readonly api: FileSessionApi;
 }
-
-type SaveState = "idle" | "saved" | "error";
 
 const SAVE_DELAY_MS = 400;
 
@@ -124,50 +123,23 @@ export function FileSessionApp({ file, title, api }: FileSessionAppProps) {
   }
 
   const def = doc === undefined ? undefined : DIAGRAMS.find((d) => d.kind === doc.kind);
-  const status = lost
-    ? "Session ended"
-    : saveState === "error"
-        ? "Couldn't save"
-        : agentUpdated
-          ? "Updated by the agent"
-          : returned !== undefined
-            ? `Sent to the agent (round ${returned})`
-            : saveState === "saved"
-              ? "Saved to file"
-              : "Edits save to the file automatically";
 
   return (
     <main className="review-app file-session">
-      <header className="review-header">
-        <div className="session-id">
-          <strong>{title ?? "gMermaid"}</strong>
-          <code className="session-file">{file}</code>
-          <span className={agentUpdated || lost || saveState === "error" ? "session-status attention" : "session-status"} role="status">
-            {status}
-          </span>
-        </div>
-        <form
-          className="review-actions"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handBack();
-          }}
-        >
-          {!valid && <span className="review-error">Fix the syntax errors first</span>}
-          {saveError !== undefined && <span className="review-error">{saveError}</span>}
-          <input
-            className="handback-comment"
-            aria-label="Note for the agent"
-            placeholder="Note for the agent (optional)"
-            value={comment}
-            disabled={lost}
-            onChange={(e) => setComment(e.target.value)}
-          />
-          <button type="submit" className="primary" disabled={lost || !valid || returning || doc === undefined}>
-            {returning ? "Sending…" : "Send to agent"}
-          </button>
-        </form>
-      </header>
+      <SessionHeader
+        title={title}
+        file={file}
+        status={sessionStatus({ lost, saveState, agentUpdated, returned })}
+        attention={agentUpdated || lost || saveState === "error"}
+        lost={lost}
+        valid={valid}
+        saveError={saveError}
+        comment={comment}
+        onComment={setComment}
+        returning={returning}
+        canSend={doc !== undefined}
+        onSend={() => void handBack()}
+      />
       {fileError !== undefined && (
         <div className="code-banner" role="alert">
           The file isn't a diagram the editor can open; waiting for the agent to fix it: {fileError}
