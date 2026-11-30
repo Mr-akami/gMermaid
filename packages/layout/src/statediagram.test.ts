@@ -447,3 +447,27 @@ describe("a composite holds its own transitions", () => {
     });
   });
 });
+
+describe("state paint", () => {
+  it("resolves classDef + style onto simple states only", () => {
+    const painted: StateIR = {
+      kind: "state",
+      notes: [],
+      states: [
+        { id: S("state_start"), label: "", role: "start" },
+        { id: S("A"), label: "A", role: "normal", classes: ["hot"], style: "color:#fff" },
+        { id: S("B"), label: "B", role: "normal" },
+      ],
+      transitions: [
+        { id: "t1" as TransitionId, from: S("state_start"), to: S("A") },
+        { id: "t2" as TransitionId, from: S("A"), to: S("B") },
+      ],
+      classDefs: [{ name: "hot", style: "fill:#fee2e2,stroke:#dc2626" }],
+    };
+    const out = layoutStateDiagram(painted, fixedWidthMeasurer());
+    const box = (id: string) => out.states.find((s) => s.id === id)!;
+    expect(box("A").paint).toEqual({ fill: "#fee2e2", stroke: "#dc2626", color: "#fff" });
+    expect(box("B").paint).toBeUndefined();
+    expect(box("state_start").paint).toBeUndefined();
+  });
+});

@@ -1,5 +1,5 @@
 import { newId, type NoteId, type StateId, type TransitionId } from "./ids";
-import type { StateDirection, StateIR, StateNode, StateNotePosition, StateTransition } from "./statediagram";
+import { stateStyleRejection, type StateDirection, type StateIR, type StateNode, type StateNotePosition, type StateTransition } from "./statediagram";
 import { omitUndefined } from "./omitUndefined";
 
 // Same contract as the other diagram actions: intent-carrying, immutable,
@@ -36,7 +36,11 @@ export type StateAction =
   | { type: "retargetTransition"; id: TransitionId; from?: StateId; to?: StateId }
   | { type: "addStateNote"; note: { id: NoteId; target: StateId; position: StateNotePosition; text: string } }
   | { type: "updateStateNote"; id: NoteId; text?: string; position?: StateNotePosition }
-  | { type: "removeStateNote"; id: NoteId };
+  | { type: "removeStateNote"; id: NoteId }
+  // paint a simple state: omitted field = keep; `[]` / `""` clears
+  | { type: "setStateStyle"; id: StateId; classes?: readonly string[]; style?: string }
+  // upsert a `classDef`; `style: ""` removes it
+  | { type: "defineStateClass"; name: string; style: string };
 
 const norm = (v: string | undefined) => (v === "" ? undefined : v);
 const regionOf = (s: { region?: number }): number => s.region ?? 0;
@@ -273,6 +277,26 @@ export function applyStateAction(ir: StateIR, action: StateAction): StateIR {
     case "removeStateNote": {
       if (!ir.notes.some((n) => n.id === action.id)) return ir;
       return { ...ir, notes: ir.notes.filter((n) => n.id !== action.id) };
+    }
+
+    case "setStateStyle": {
+      const s = ir.states.find((x) => x.id === action.id);
+      if (!s || stateStyleRejection(ir, action.id) !== undefined) return ir;
+      const classes = action.classes === undefined ? s.classes : action.classes.length > 0 ? action.classes : undefined;
+      const style = action.style === undefined ? s.style : action.style || undefined;
+      const sameClasses = (classes ?? []).length === (s.classes ?? []).length && (classes ?? []).every((c, i) => c === s.classes?.[i]);
+      if (sameClasses && style === s.style) return ir;
+      return { ...ir, states: ir.states.map((x) => (x.id === action.id ? omitUndefined({ ...x, classes, style }) : x)) };
+    }
+
+    case "defineStateClass": {
+      const defs = ir.classDefs ?? [];
+      const style = action.style.trim();
+      const at = defs.findIndex((d) => d.name === action.name);
+      if (style === "") return at < 0 ? ir : omitUndefined({ ...ir, classDefs: defs.length > 1 ? defs.filter((_, i) => i !== at) : undefined });
+      if (at >= 0 && defs[at]!.style === style) return ir;
+      const def = { name: action.name, style };
+      return { ...ir, classDefs: at < 0 ? [...defs, def] : defs.map((d, i) => (i === at ? def : d)) };
     }
   }
 }

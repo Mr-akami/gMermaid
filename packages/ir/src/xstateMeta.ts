@@ -150,20 +150,28 @@ export function mergeXStateDetail(prev: StateIR, next: StateIR): StateIR {
  * The mirror image: re-attach the mermaid-only detail of `prev` to `next`, a
  * StateIR that was just read out of XState text.
  *
- * XState has no notes and no layout direction, so committing the XState pane
- * would otherwise wipe both. Notes follow their target state, `direction`
- * follows the state it was written on.
+ * XState has no notes, no layout direction and no paint, so committing the
+ * XState pane would otherwise wipe them. Notes follow their target state,
+ * `direction` / `classes` / `style` follow the state they were written on,
+ * and the diagram's classDefs carry over whole.
  */
 export function mergeMermaidDetail(prev: StateIR, next: StateIR): StateIR {
-  const dirs = new Map(prev.states.filter((s) => s.direction !== undefined).map((s) => [s.id as string, s.direction!]));
+  const byId = new Map(prev.states.map((s) => [s.id as string, s]));
   const alive = new Set(next.states.map((s) => s.id as string));
   const states: StateNode[] = next.states.map((s) => {
-    const d = dirs.get(s.id as string);
-    return d === undefined || s.direction !== undefined ? s : { ...s, direction: d };
+    const old = byId.get(s.id as string);
+    if (old === undefined) return s;
+    const carried = {
+      ...(old.direction !== undefined && s.direction === undefined ? { direction: old.direction } : {}),
+      ...(old.classes !== undefined && s.classes === undefined ? { classes: old.classes } : {}),
+      ...(old.style !== undefined && s.style === undefined ? { style: old.style } : {}),
+    };
+    return Object.keys(carried).length === 0 ? s : { ...s, ...carried };
   });
   return {
     ...next,
     ...(next.direction === undefined && prev.direction !== undefined ? { direction: prev.direction } : {}),
+    ...(next.classDefs === undefined && prev.classDefs !== undefined ? { classDefs: prev.classDefs } : {}),
     states,
     notes: prev.notes.filter((n) => alive.has(n.target as string)),
   };

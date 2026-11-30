@@ -14,7 +14,9 @@ Design rules stay as in `CONTEXT.md` / ADR 0001: IR is master, layout is
 auto, styling/interaction syntax (`style`, `classDef`, `click`, `%%`) is
 **tolerated and dropped on import** — it has no GUI meaning here. The set is
 shared by every kind (`STYLING_STATEMENTS`) and every drop is reported as a
-`ParseWarning`, shown under the code pane.
+`ParseWarning`, shown under the code pane. Exceptions: flowchart and state
+diagrams model paint (`classDef` / `class` / `:::` / `style`, plus flowchart
+`linkStyle`) — see "Paint" in `CONTEXT.md`.
 
 ## Phase 0 — test infra (done)
 - Playwright harness, tab smoke test, CI step. `pnpm test:e2e`.
@@ -59,6 +61,15 @@ shared by every kind (`STYLING_STATEMENTS`) and every drop is reported as a
   rank separation no longer grows with nesting depth. An empty region is not
   expressible in mermaid text, so the GUI splits an existing member into a
   new region instead.
+- Paint: `classDef`, `class a,b name`, `id:::name` and `style id …` round
+  trip on simple states, render on the canvas, and are edited from the
+  property window (Class + Style/palette, as in flowcharts). Mermaid draws no
+  paint on `[*]` or a composite frame, so paint aimed at one is dropped with
+  a warning; choice/fork/join are kept unstyled too (out of scope, though
+  mermaid would paint them). Codegen writes it at
+  the top level: mermaid ignores a `classDef` inside a block, and a
+  top-level `class` / `style` reaches nested states. Real mermaid (v12)
+  renders `style` in state diagrams too, so it is kept, not dropped.
 ### Class (done)
 - A namespace is laid out in a graph of its own and enters the diagram as one
   node, so a frame no longer triples the rank gap around it (60px → 180px
@@ -222,8 +233,10 @@ windows, registry, mermaid.js integration test, e2e spec).
 
 ## Not planned
 - Styling and interaction syntax (`classDef`, `style`, `:::`, `click`,
-  `linkStyle`, `%%` comments) stays tolerated-and-dropped: it has no
-  meaning in a structural editor, so it cannot survive a round trip.
+  `linkStyle`, `%%` comments) stays tolerated-and-dropped in every kind but
+  flowchart and state (which model paint, see above): elsewhere it has no
+  meaning in a structural editor, so it cannot survive a round trip. `click`
+  and `%%` comments are dropped everywhere.
 - Nothing here about container layout any more: flowchart subgraphs, state
   composites, class namespaces and usecase system boundaries are each laid
   out in a graph of their own, so none of them is a dagre cluster and none

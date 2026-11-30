@@ -9,6 +9,7 @@ import {
   reparentRejection,
   stateNoteRejection,
   stateRegionCount,
+  stateStyleRejection,
   transitionRetargetRejection,
   type NoteId,
   type StateIR,
@@ -255,6 +256,7 @@ export function StateEditor({ loadRequest, initialCode, mode = "standalone", onC
         state: selectedState,
         parentRegions: selectedState.parent !== undefined ? stateRegionCount(ir, selectedState.parent) : 0,
         composite: ir.states.some((s) => s.parent === selectedState.id),
+        styleRejection: stateStyleRejection(ir, selectedState.id),
       }
     : selectedTransition
       ? { kind: "transition", transition: selectedTransition }
@@ -544,6 +546,18 @@ export function StateEditor({ loadRequest, initialCode, mode = "standalone", onC
             onChangeNotePosition={(position) =>
               selectedNote && h.dispatch({ type: "updateStateNote", id: selectedNote.id, position })
             }
+            classDefs={ir.classDefs ?? []}
+            onSetStateClasses={(classes) => selectedState && h.dispatch({ type: "setStateStyle", id: selectedState.id, classes })}
+            onChangeStateStyle={(style) =>
+              selectedState && h.dispatch({ type: "setStateStyle", id: selectedState.id, style }, `state-style:${selectedState.id}`)
+            }
+            onSaveStateStyleAsClass={(name) => {
+              if (!selectedState?.style) return;
+              const txn = `state-class-from-style:${selectedState.id}:${name}`;
+              h.dispatch({ type: "defineStateClass", name, style: selectedState.style }, txn);
+              h.dispatch({ type: "setStateStyle", id: selectedState.id, classes: [...(selectedState.classes ?? []), name], style: "" }, txn);
+              h.endEdit();
+            }}
             onDelete={() => deleteSelected(shell.selection.ids)}
             onEditStart={() => {}}
             onEditEnd={h.endEdit}

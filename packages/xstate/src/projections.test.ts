@@ -94,6 +94,11 @@ describe("mermaid → XState", () => {
     const out = stateToXState(ofMermaid(`stateDiagram-v2\n  [*] --> A\n  note right of A : think\n`));
     expect(out.warnings.join("\n")).toMatch(/note\(s\) are a mermaid-only feature/);
   });
+
+  it("says out loud that state styling is not part of the machine", () => {
+    const out = stateToXState(ofMermaid(`stateDiagram-v2\n  [*] --> A\n  style A fill:#f00\n`));
+    expect(out.warnings.join("\n")).toMatch(/state styling .* mermaid-only/);
+  });
 });
 
 describe("XState → mermaid", () => {
@@ -168,5 +173,20 @@ describe("the editor's two commit paths", () => {
     expect(after.notes.map((n) => n.text)).toEqual(["keep me"]);
     expect(after.direction).toBe("LR");
     expect(stateToMermaid(after)).toContain("note right of idle : keep me");
+  });
+
+  it("an XState edit keeps state paint alive", () => {
+    const before = ofMermaid(`stateDiagram-v2
+  [*] --> idle
+  idle --> work : GO
+  classDef hot fill:#fee2e2
+  class idle hot
+  style idle stroke:#000
+`);
+    const after = mergeMermaidDetail(before, ofXState(source));
+    const text = stateToMermaid(after);
+    expect(text).toContain("classDef hot fill:#fee2e2");
+    expect(text).toContain("class idle hot");
+    expect(text).toContain("style idle stroke:#000");
   });
 });

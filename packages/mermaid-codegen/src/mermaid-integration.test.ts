@@ -408,6 +408,32 @@ describe("mermaid.js accepts generated state diagrams", () => {
     await expectMermaidAccepts(stateToMermaid(ir));
   });
 
+  it("parses state paint: classDef, class and style at the top level, also for nested states", async () => {
+    const ir: StateIR = {
+      kind: "state",
+      notes: [],
+      states: [
+        { id: S("state_start"), label: "", role: "start" },
+        { id: S("Still"), label: "Still", role: "normal", classes: ["hot", "cool"], style: "stroke-width:3px" },
+        { id: S("Box"), label: "Box", role: "normal" },
+        { id: S("Inner"), label: "Inner", role: "normal", parent: S("Box"), style: "fill:#dbeafe,stroke:#2563eb,color:#1e3a8a" },
+      ],
+      transitions: [
+        { id: "t1" as TransitionId, from: S("state_start"), to: S("Still") },
+        { id: "t2" as TransitionId, from: S("Still"), to: S("Box") },
+      ],
+      classDefs: [
+        { name: "hot", style: "fill:#fee2e2,stroke:#dc2626,color:#7f1d1d" },
+        { name: "cool", style: "fill:#dcfce7" },
+      ],
+    };
+    const text = stateToMermaid(ir);
+    expect(text).toContain("  classDef hot fill:#fee2e2");
+    expect(text).toContain("  class Still hot\n  class Still cool\n  style Still stroke-width:3px");
+    expect(text).toContain("  style Inner fill:#dbeafe");
+    await expectMermaidAccepts(text);
+  });
+
   it("parses composites with scoped [*], choice/fork/join and notes", async () => {
     const ir: StateIR = {
       kind: "state",

@@ -333,6 +333,9 @@ export function stateToXState(ir: StateIR): XStateCode {
   if (ir.notes.length > 0) {
     warnings.push(`${ir.notes.length} note(s) are a mermaid-only feature and are not part of the machine`);
   }
+  if (ir.classDefs !== undefined || ir.states.some((s) => s.classes !== undefined || s.style !== undefined)) {
+    warnings.push("state styling (classDef / class / style) is a mermaid-only feature and is not part of the machine");
+  }
 
   const config = render(obj(rootEntries), "");
   const setupText = m?.setup;

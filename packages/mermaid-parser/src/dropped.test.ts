@@ -45,6 +45,8 @@ const KEEPS: Partial<Record<DiagramKind, readonly string[]>> = {
   // flowchart paint is modelled: it marks what a change added or removed
   flowchart: ["class", "classDef", "linkStyle", "style"],
   mindmap: ["class"],
+  // state paint is modelled too, on simple states
+  state: ["class", "classDef", "style"],
   // a quadrant chart has no `style` / `class` / `click` / … statement: only
   // `classDef` and the accessibility pair. The rest is point-name prose
   // (`style guide: [0.2, 0.7]`), which the free-text test below pins down.

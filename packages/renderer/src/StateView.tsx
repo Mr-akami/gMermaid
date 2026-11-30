@@ -229,9 +229,20 @@ function StateBoxView({ s, selected, dragMode }: { s: StateBox; selected: boolea
       </g>
     );
   }
+  const p = s.paint;
   return (
     <g data-element-id={s.id} data-drag={dragMode} style={{ cursor: "pointer" }}>
-      <rect x={x} y={y} width={w} height={h} rx={8} fill="var(--gm-node-fill, #fff)" stroke={stroke} strokeWidth={selected ? 2.5 : 1.4} />
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx={8}
+        fill={p?.fill ?? "var(--gm-node-fill, #fff)"}
+        stroke={selected ? stroke : (p?.stroke ?? stroke)}
+        strokeWidth={selected ? 2.5 : (p?.strokeWidth ?? 1.4)}
+        strokeDasharray={p?.strokeDasharray}
+      />
       <text
         x={x + w / 2}
         y={y + h / 2}
@@ -239,7 +250,7 @@ function StateBoxView({ s, selected, dragMode }: { s: StateBox; selected: boolea
         dominantBaseline="central"
         fontSize={14}
         fontFamily="sans-serif"
-        fill="var(--gm-text, #111)"
+        fill={p?.color ?? "var(--gm-text, #111)"}
         style={{ pointerEvents: "none", userSelect: "none" }}
       >
         {s.label}

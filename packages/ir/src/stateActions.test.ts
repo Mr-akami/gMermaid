@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StateId, TransitionId } from "./ids";
 import type { StateIR } from "./statediagram";
-import { stateRegionCount } from "./statediagram";
+import { statePaint, stateRegionCount, stateStyleRejection } from "./statediagram";
 import {
   applyStateAction,
   newStateId,
@@ -255,5 +255,43 @@ describe("retargetTransition", () => {
     expect(transitionRetargetRejection(base, T("ghost"), { to: S("A") })).toBe("unknown transition");
     expect(transitionRetargetRejection(base, T("t1"), { to: S("A") })).toBeUndefined();
     expect(transitionRetargetRejection(withComposite, T("t1"), { from: S("C") })).toBeUndefined();
+  });
+});
+
+describe("state paint", () => {
+  it("setStateStyle sets and clears classes and style; no-op keeps identity", () => {
+    const painted = applyStateAction(base, { type: "setStateStyle", id: S("A"), classes: ["hot"], style: "stroke-width:2px" });
+    expect(painted.states[0]).toMatchObject({ classes: ["hot"], style: "stroke-width:2px" });
+    expect(applyStateAction(painted, { type: "setStateStyle", id: S("A"), classes: ["hot"] })).toBe(painted);
+    const cleared = applyStateAction(painted, { type: "setStateStyle", id: S("A"), classes: [], style: "" });
+    expect(cleared.states[0]).toEqual({ id: S("A"), label: "A", role: "normal" });
+  });
+
+  it("refuses paint on [*] and on a composite", () => {
+    expect(applyStateAction(base, { type: "setStateStyle", id: S("state_start"), style: "fill:#f00" })).toBe(base);
+    const nested = applyStateAction(base, { type: "setStateParent", id: S("B"), parent: S("A") });
+    expect(stateStyleRejection(nested, S("A"))).toBeDefined();
+    expect(applyStateAction(nested, { type: "setStateStyle", id: S("A"), style: "fill:#f00" })).toBe(nested);
+    expect(stateStyleRejection(nested, S("B"))).toBeUndefined();
+  });
+
+  it("defineStateClass upserts and removes", () => {
+    const one = applyStateAction(base, { type: "defineStateClass", name: "hot", style: "fill:#f00" });
+    expect(one.classDefs).toEqual([{ name: "hot", style: "fill:#f00" }]);
+    expect(applyStateAction(one, { type: "defineStateClass", name: "hot", style: "fill:#f00" })).toBe(one);
+    expect(applyStateAction(one, { type: "defineStateClass", name: "hot", style: "" }).classDefs).toBeUndefined();
+  });
+
+  it("statePaint cascades classes in order, then the state's own style", () => {
+    const ir: StateIR = {
+      ...base,
+      classDefs: [
+        { name: "a", style: "fill:#111,stroke:#222" },
+        { name: "b", style: "fill:#333" },
+      ],
+    };
+    expect(statePaint(ir, { id: S("A"), classes: ["a", "b"], style: "color:#fff" })).toEqual({ fill: "#333", stroke: "#222", color: "#fff" });
+    expect(statePaint(ir, { id: S("A") })).toBeUndefined();
+    expect(statePaint(ir, { id: S("state_start"), style: "fill:#f00" })).toBeUndefined();
   });
 });
