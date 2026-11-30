@@ -145,3 +145,62 @@ describe("formatHandoff", () => {
     );
   });
 });
+
+describe("FileSessionServer on a Markdown file", () => {
+  const DOC = "# Design\r\n\r\n```mermaid\r\nflowchart TB\r\n  A --> B\r\n```\r\n\r\n| a | b |\r\n|---|---|\r\n| 1 | 2 |\r\n";
+  let md: string;
+  let mdServer: FileSessionServer;
+  let mdInfo: FileSessionInfo;
+  const mdPost = (path: string, body: unknown) =>
+    fetch(`${mdInfo.origin}${path}?token=${mdInfo.token}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  beforeEach(async () => {
+    md = join(dir, "design.md");
+    writeFileSync(md, DOC);
+    mdServer = new FileSessionServer({ file: md, displayName: "design.md", html: HTML });
+    mdInfo = await mdServer.start();
+  });
+
+  afterEach(() => mdServer.close());
+
+  it("sends the whole document as a markdown snapshot", async () => {
+    const events = await fetch(`${mdInfo.origin}/api/events?token=${mdInfo.token}`);
+    expect(await nextEvent(events, "file")).toEqual({ text: DOC, kind: "markdown" });
+    await events.body!.cancel();
+  });
+
+  it("saves the whole document byte-for-byte", async () => {
+    const edited = DOC.replace("| 1 | 2 |", "| 1 | 3 |");
+    expect(await (await mdPost("/api/save", { markdown: edited })).json()).toEqual({ saved: true });
+    expect(readFileSync(md, "utf8")).toBe(edited);
+  });
+
+  it("refuses a document with a broken diagram, naming its block", async () => {
+    const res = await mdPost("/api/save", { markdown: DOC.replace("  A --> B", "  A -->") });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toMatch(/^mermaid block at line 3: line 5: /);
+    expect(readFileSync(md, "utf8")).toBe(DOC);
+  });
+
+  it("lets an edit through when only an untouched diagram is broken", async () => {
+    const broken = DOC.replace("flowchart TB", "pie");
+    writeFileSync(md, broken);
+    await new Promise((r) => setTimeout(r, 200));
+    const edited = broken.replace("| 1 | 2 |", "| 9 | 2 |");
+    expect(await (await mdPost("/api/save", { markdown: edited })).json()).toEqual({ saved: true });
+  });
+
+  it("hands back the whole document", async () => {
+    await mdPost("/api/handback", { markdown: DOC, comment: "" });
+    expect(await mdServer.nextHandoff(0)).toEqual({ round: 1, file: "design.md", edited: false, comment: "", markdown: DOC });
+  });
+});
+
+describe("formatHandoff of a Markdown document", () => {
+  it("prints the document as it is, not inside a mermaid fence", () => {
+    const markdown = "# T\n\n```mermaid\nflowchart TB\n```\n";
+    expect(formatHandoff({ round: 1, file: "d.md", edited: false, comment: "", markdown })).toBe(
+      ["The user sent d.md back (round 1).", "Edited by the user: no", "Note: (none)", "Document as it now stands in the file:", markdown.trimEnd(), ""].join("\n"),
+    );
+  });
+});

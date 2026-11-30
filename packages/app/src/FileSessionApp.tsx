@@ -9,7 +9,8 @@ import { DIAGRAMS, type DiagramKind } from "./diagrams";
 
 export interface FileSnapshot {
   readonly text: string;
-  readonly kind?: DiagramKind | undefined;
+  /** "markdown" for a Markdown document, else the diagram's kind. */
+  readonly kind?: DiagramKind | "markdown" | undefined;
   readonly error?: string | undefined;
 }
 
@@ -57,8 +58,8 @@ export function FileSessionApp({ file, title, api }: FileSessionAppProps) {
     () =>
       api.subscribe(
         (snap) => {
-          if (snap.error !== undefined || snap.kind === undefined) {
-            setFileError(snap.error ?? "unknown diagram kind");
+          if (snap.error !== undefined || snap.kind === undefined || snap.kind === "markdown") {
+            setFileError(snap.error ?? (snap.kind === "markdown" ? "Markdown documents are not supported yet" : "unknown diagram kind"));
             return;
           }
           setFileError(undefined);
