@@ -6,6 +6,7 @@
     { "path": "../clipboard" },
     { "path": "../ir" },
     { "path": "../layout" },
+    { "path": "../markdown-doc" },
     { "path": "../mermaid-codegen" },
     { "path": "../renderer" },
     { "path": "../xstate" }
