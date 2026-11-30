@@ -4,6 +4,7 @@ import {
   FLOWCHART_SHAPES,
   type FlowchartDiffMark,
   type FlowchartDirection,
+  type FlowchartClassDef,
   type FlowchartEdge,
   type FlowchartEdgeHead,
   type FlowchartLineStyle,
@@ -13,6 +14,7 @@ import {
   type FlowchartSubgraph,
 } from "@gmermaid/ir";
 import { ConnectorEnds, distinctNames, type ConnectorEndpointOption } from "./ConnectorEnds";
+import { ClassField } from "./PaintControls";
 
 /** Everything a flowchart edge may attach to: a node OR a subgraph (mermaid
  * spells both), named the way the canvas names them. */
@@ -63,6 +65,10 @@ export interface PropertyWindowProps {
   readonly onChangeEdgeLength: (length: number) => void;
   readonly onChangeSubgraphLabel: (label: string) => void;
   readonly onChangeSubgraphDirection: (direction: FlowchartDirection | null) => void;
+  /** The diagram's `classDef`s — what the Class field offers to apply. */
+  readonly classDefs: readonly FlowchartClassDef[];
+  /** Replace a node's / subgraph's classes (edges have none). */
+  readonly onSetClasses: (classes: readonly string[]) => void;
   /** null = unmark. */
   readonly onSetMark: (mark: FlowchartDiffMark | null) => void;
   /** Raw mermaid `style` text (`fill:#f00,stroke:#333`); "" clears. */
@@ -87,7 +93,8 @@ function markOf(el: PropertyWindowProps["element"]): FlowchartDiffMark | "" {
   return MARKS.find((m) => el.classes?.includes(m)) ?? "";
 }
 
-/** Before/after paint: a diff mark, or any mermaid style by hand. */
+/** Before/after paint: a diff mark, any classDef of the diagram, or any
+ * mermaid style by hand. */
 function PaintFields(props: PropertyWindowProps) {
   const { element } = props;
   return (
@@ -105,6 +112,9 @@ function PaintFields(props: PropertyWindowProps) {
           <option value="changed">Changed</option>
         </select>
       </label>
+      {!("line" in element) && (
+        <ClassField classes={element.classes ?? []} classDefs={props.classDefs} onChange={props.onSetClasses} />
+      )}
       <label>
         Style
         <input

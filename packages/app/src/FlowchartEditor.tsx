@@ -334,6 +334,8 @@ export function FlowchartEditor({ loadRequest, initialCode, mode = "standalone",
             onChangeSubgraphDirection={(direction) =>
               selectedSubgraph && h.dispatch({ type: "updateSubgraph", id: selectedSubgraph.id, direction })
             }
+            classDefs={ir.classDefs ?? []}
+            onSetClasses={(classes) => selected && !selectedEdge && h.dispatch({ type: "setStyle", id: selected.id, classes })}
             onSetMark={setMark}
             onChangeStyle={(style) => selected && h.dispatch({ type: "setStyle", id: selected.id, style }, `style:${selected.id}`)}
             onDelete={() => deleteSelected(shell.selection.ids)}
