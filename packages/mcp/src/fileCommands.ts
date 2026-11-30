@@ -5,6 +5,7 @@ import open from "open";
 import { FileSessionServer, type Handoff } from "./fileSession";
 import { findEntry, isAlive, listEntries, removeEntry, writeEntry, type RegistryEntry } from "./registry";
 import { validateDiagram } from "./diagram";
+import { isMarkdown, markdownErrors } from "./validate";
 
 // The agent-facing half of a file session: `open` starts (or finds) the
 // background server for a file and returns at once, `wait` collects the
@@ -43,7 +44,18 @@ export async function runOpen(fileArg: string, opts: { title?: string | undefine
     console.error(`${fileArg}: no such file. Write the diagram to it first, then open it.`);
     return 1;
   }
-  const validation = validateDiagram(readFileSync(file, "utf8"));
+  const text = readFileSync(file, "utf8");
+  const markdown = isMarkdown(file);
+  let warning: string | undefined;
+  if (markdown) {
+    // every diagram counts as new here, so each broken one is named; the
+    // rest of the document still opens
+    const broken = markdownErrors("", text);
+    if (broken !== undefined) warning = `Warning: these diagrams cannot be edited until fixed:\n${broken}`;
+  } else {
+    const validation = validateDiagram(text);
+    if (!validation.ok) warning = `Warning: the file does not open in the editor yet:\n${validation.message}`;
+  }
   let entry = await liveEntry(file);
   if (entry === undefined) {
     const args = [opts.cliPath, "serve", file, "--display", displayName(file), ...(opts.title !== undefined ? ["--title", opts.title] : [])];
@@ -68,9 +80,9 @@ export async function runOpen(fileArg: string, opts: { title?: string | undefine
   }
   const name = displayName(file);
   console.log(`Showing ${name} in gMermaid: ${entry.url}`);
-  if (!validation.ok) console.log(`Warning: the file does not open in the editor yet:\n${validation.message}`);
+  if (warning !== undefined) console.log(warning);
   console.log(`The file is shared. Edit it and the editor follows; the user's edits are saved into it.`);
-  console.log(`Run \`gmermaid wait ${name}\` to receive the diagram when the user sends it back.`);
+  console.log(`Run \`gmermaid wait ${name}\` to receive the ${markdown ? "document" : "diagram"} when the user sends it back.`);
   return 0;
 }
 
@@ -79,10 +91,9 @@ export function formatHandoff(h: Handoff): string {
     `The user sent ${h.file} back (round ${h.round}).`,
     `Edited by the user: ${h.edited ? "yes" : "no"}`,
     h.comment === "" ? "Note: (none)" : `Note from the user:\n${h.comment.replace(/^/gm, "  ")}`,
-    "Diagram as it now stands in the file:",
-    "```mermaid",
-    h.mermaid.trimEnd(),
-    "```",
+    ...("markdown" in h
+      ? ["Document as it now stands in the file:", h.markdown.trimEnd()]
+      : ["Diagram as it now stands in the file:", "```mermaid", h.mermaid.trimEnd(), "```"]),
   ];
   return `${lines.join("\n")}\n`;
 }

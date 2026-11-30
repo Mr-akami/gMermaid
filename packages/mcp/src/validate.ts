@@ -1,4 +1,5 @@
 import { DIAGRAM_KINDS, detectDiagramKind, parseDiagram, type DiagramKind } from "@gmermaid/mermaid-parser";
+import { blockStartLines, parseMarkdownDoc } from "@gmermaid/markdown-doc";
 import { canonicalMermaid } from "./diagram";
 import type { MermaidRejection } from "./mermaidCheck";
 
@@ -24,9 +25,8 @@ export interface BlockReport {
   readonly findings: readonly Finding[];
 }
 
-const FENCE_OPEN = /^\s*(`{3,}|~{3,})\s*mermaid\b/;
-
-function isMarkdown(source: string): boolean {
+/** Whether a file is read as Markdown: its mermaid blocks, not the whole. */
+export function isMarkdown(source: string): boolean {
   return /\.(md|markdown|mdx)$/i.test(source);
 }
 
@@ -34,22 +34,12 @@ function isMarkdown(source: string): boolean {
  * whole of anything else (.mmd, stdin). */
 export function extractBlocks(source: string, text: string): MermaidBlock[] {
   if (!isMarkdown(source)) return [{ text, startLine: 1 }];
-  const lines = text.split(/\r?\n/);
+  const doc = parseMarkdownDoc(text);
+  const starts = blockStartLines(doc);
   const blocks: MermaidBlock[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const open = FENCE_OPEN.exec(lines[i]!);
-    if (open === null) continue;
-    const fence = open[1]!;
-    const body: string[] = [];
-    let j = i + 1;
-    // a closing fence is the same character, at least as long
-    while (j < lines.length && !new RegExp(`^\\s*${fence[0]}{${fence.length},}\\s*$`).test(lines[j]!)) {
-      body.push(lines[j]!);
-      j++;
-    }
-    blocks.push({ text: `${body.join("\n")}\n`, startLine: i + 2 });
-    i = j;
-  }
+  doc.blocks.forEach((b, i) => {
+    if (b.kind === "mermaid") blocks.push({ text: `${b.body.replace(/\r\n/g, "\n").replace(/\n$/, "")}\n`, startLine: starts[i]! + 1 });
+  });
   return blocks;
 }
 
@@ -114,4 +104,24 @@ export function formatReports(source: string, reports: readonly BlockReport[]): 
 
 export function hasErrors(reports: readonly BlockReport[]): boolean {
   return reports.some((r) => r.findings.some((f) => f.severity === "error"));
+}
+
+/** The largest Markdown document a file session reads or writes. */
+export const MAX_MARKDOWN_BYTES = 2 * 1024 * 1024;
+
+/** Why `after` may not replace `before` in a Markdown file: a size over the
+ * limit, or a mermaid block the editor could not have written. Only blocks
+ * new in `after` are checked, so a diagram the agent left broken (or one of a
+ * kind gMermaid does not edit) never blocks an edit elsewhere in the file. */
+export function markdownErrors(before: string, after: string): string | undefined {
+  if (new TextEncoder().encode(after).byteLength > MAX_MARKDOWN_BYTES) return `Markdown input exceeds ${MAX_MARKDOWN_BYTES} bytes`;
+  const old = new Set(extractBlocks("before.md", before).map((b) => b.text));
+  const errors = extractBlocks("after.md", after)
+    .filter((b) => !old.has(b.text))
+    .flatMap((b) =>
+      validateBlock(b)
+        .findings.filter((f) => f.severity === "error")
+        .map((f) => `mermaid block at line ${b.startLine - 1}: line ${f.line}: ${f.message}`),
+    );
+  return errors.length === 0 ? undefined : errors.join("\n");
 }

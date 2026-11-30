@@ -31,6 +31,11 @@ describe("validate", () => {
     expect(lines[1]).toMatch(/^doc\.md:11: error: /);
   });
 
+  it("skips a mermaid fence shown inside a longer code fence, and counts CRLF lines", () => {
+    const md = "````md\r\n```mermaid\r\nbogus\r\n```\r\n````\r\n\r\n```mermaid\r\nflowchart LR\r\n  A --> B\r\n```\r\n";
+    expect(check("doc.md", md)).toEqual({ lines: ["doc.md:8: ok (flowchart)"], failed: false });
+  });
+
   it("reports statements the editor would drop as warnings, not errors", () => {
     const { lines, failed } = check("a.mmd", "flowchart TB\n  A --> B\n  click A cb \"tip\"\n");
     expect(failed).toBe(false);
