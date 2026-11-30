@@ -2,7 +2,7 @@ import { StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { App as McpApp } from "@modelcontextprotocol/ext-apps";
 import { useApp } from "@modelcontextprotocol/ext-apps/react";
-import { DIAGRAM_KINDS, FileSessionApp, ReviewApp, type DiagramKind, type FileSessionApi } from "@gmermaid/app/review";
+import { DIAGRAM_KINDS, DocumentSessionApp, FileSessionApp, ReviewApp, type DiagramKind, type FileSessionApi } from "@gmermaid/app/review";
 import "@gmermaid/app/style.css";
 
 interface Bootstrap {
@@ -20,6 +20,8 @@ interface FileBootstrap {
   readonly sessionId: string;
   readonly token: string;
   readonly file: string;
+  /** "markdown" for a .md shared whole; a diagram file otherwise. */
+  readonly format?: "markdown" | undefined;
   readonly title?: string | undefined;
 }
 
@@ -125,7 +127,8 @@ function BrowserReview({ bootstrap }: { readonly bootstrap: Bootstrap }) {
   );
 }
 
-function fileApi(token: string): FileSessionApi {
+/** `field` names the file's text in save and hand-back bodies. */
+function fileApi(token: string, field: "mermaid" | "markdown"): FileSessionApi {
   const api = (path: string) => `${path}?token=${encodeURIComponent(token)}`;
   async function post<T>(path: string, body: unknown): Promise<T> {
     const response = await fetch(api(path), {
@@ -148,16 +151,18 @@ function fileApi(token: string): FileSessionApi {
       });
       return () => events.close();
     },
-    save: async (mermaid) => (await post<{ saved: boolean }>("/api/save", { mermaid })).saved,
-    handBack: (mermaid, comment) => post<{ round: number }>("/api/handback", { mermaid, comment }),
+    save: async (text) => (await post<{ saved: boolean }>("/api/save", { [field]: text })).saved,
+    handBack: (text, comment) => post<{ round: number }>("/api/handback", { [field]: text, comment }),
   };
 }
 
 const bootstrap = window.gMermaidBootstrap;
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {bootstrap?.mode === "file" ? (
-      <FileSessionApp file={bootstrap.file} title={bootstrap.title} api={fileApi(bootstrap.token)} />
+    {bootstrap?.mode === "file" && bootstrap.format === "markdown" ? (
+      <DocumentSessionApp file={bootstrap.file} title={bootstrap.title} api={fileApi(bootstrap.token, "markdown")} />
+    ) : bootstrap?.mode === "file" ? (
+      <FileSessionApp file={bootstrap.file} title={bootstrap.title} api={fileApi(bootstrap.token, "mermaid")} />
     ) : bootstrap?.mode === "browser" ? (
       <BrowserReview bootstrap={bootstrap} />
     ) : (

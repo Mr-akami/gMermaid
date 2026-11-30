@@ -38,6 +38,9 @@ importers:
       '@gmermaid/layout':
         specifier: workspace:*
         version: link:../layout
+      '@gmermaid/markdown-doc':
+        specifier: workspace:*
+        version: link:../markdown-doc
       '@gmermaid/mermaid-codegen':
         specifier: workspace:*
         version: link:../mermaid-codegen

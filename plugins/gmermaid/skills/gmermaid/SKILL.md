@@ -45,10 +45,26 @@ Run it as `gmermaid` if installed, otherwise `npx -y @mr-akami/gmermaid`.
    changed, and go back to step 4.
 6. **Finish**: `gmermaid close docs/design/<topic>.mmd` when the design is
    settled. If the diagram belongs in a Markdown doc, copy the final file
-   content into a ```mermaid block there.
+   content into a ```mermaid block there, or review the doc itself (below).
 
 The user may also ask for diagram changes in chat while the editor is open:
 just edit the file — do not reopen it. `gmermaid status` lists open files.
+
+## Reviewing a Markdown document
+
+When the design is a document that mixes prose, diagrams and tables, open the
+`.md` itself: `gmermaid open docs/design/<topic>.md`. The user sees it as one
+page. Prose is read-only, each ```mermaid block opens in the diagram editor,
+and each GFM pipe table (`| a | b |` with a `|---|---|` row) is an editable
+grid. The loop is the same, with these differences:
+
+- `wait` prints the whole document as it stands, not a mermaid fence. Diff it
+  against what you wrote: an edit rewrites only the block the user changed
+  (a table the user edited comes back as `| a | b |` / `| --- | --- |`);
+  every other byte is as you left it.
+- `validate` checks each mermaid block; `open` warns about broken ones. A
+  broken block stays as written and blocks **Send to agent** until fixed.
+- Diagram kinds gMermaid does not edit (e.g. `pie`) show as text and are kept.
 
 ## Explaining a change (PR before/after)
 

@@ -33,11 +33,13 @@ Share a diagram file with the user (for agents):
   gmermaid open <file> [--title T] [--no-browser]
                                Show the file in the editor and return at once.
                                The file is shared both ways: edits to it show
-                               in the editor, the user's edits are saved to it
+                               in the editor, the user's edits are saved to it.
+                               A .md opens as a document: its mermaid blocks
+                               and tables are editable, the prose read-only
   gmermaid wait <file> [--timeout SEC] [--json]
-                               Wait until the user sends the diagram back
+                               Wait until the user sends the file back
                                (default: until sent back or the editor is closed); prints their note and the
-                               diagram. Exit 3: not yet, run again
+                               diagram (or whole document). Exit 3: not yet, run again
   gmermaid close <file>        Stop sharing the file
   gmermaid status              List shared files
 

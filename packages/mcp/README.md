@@ -54,6 +54,11 @@ reconsiders the design, updates the file, and waits again — as many rounds as 
 takes. `wait` exits 3 when the user has not sent it back yet (run it again) and
 4 when no session is open.
 
+`open` also takes a Markdown file. The user then reviews the whole document on
+one page: the prose read-only, each ```mermaid block in the diagram editor, each
+GFM table as an editable grid. An edit rewrites only its own block, and `wait`
+prints the whole document.
+
 ## Use it from an LLM (MCP)
 
 ```sh
