@@ -24,7 +24,7 @@ Run it as `gmermaid` if installed, otherwise `npx -y @mr-akami/gmermaid`.
    the real Mermaid.js, the same two the editor uses before it lets the user
    send the diagram back. A `warning` means the editor will drop
    that statement when the user edits (e.g. `click`, or styling in any kind
-   but `flowchart`) — prefer to leave such statements out.
+   but `flowchart` and `stateDiagram`) — prefer to leave such statements out.
 3. **Show it**: `gmermaid open docs/design/<topic>.mmd --title "<what this is>"`.
    It returns at once. Tell the user in one or two lines what to look at and
    that they can edit it and press **Send to agent** when done.
@@ -71,7 +71,8 @@ flowchart LR
 ```
 
 Flowchart keeps `classDef`, `class`, `:::`, `style` and `linkStyle <n>`;
-other kinds drop them. Node positions come from auto layout and are not
+stateDiagram keeps `classDef`, `class`, `:::` and `style` on simple states
+(not on `[*]` or a composite); other kinds drop them. Node positions come from auto layout and are not
 saved: change structure (subgraph membership, edge order, `direction`) to
 move things. In the editor the user does the same with **Move mode**: drag a
 node onto a subgraph to put it there, or onto bare canvas to take it out.

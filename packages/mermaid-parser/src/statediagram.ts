@@ -1,12 +1,13 @@
-import type {
-  NoteId,
-  StateIR,
-  StateId,
-  StateNode,
-  StateNote,
-  StateRole,
-  StateTransition,
-  TransitionId,
+import {
+  stateStyleRejection,
+  type NoteId,
+  type StateIR,
+  type StateId,
+  type StateNode,
+  type StateNote,
+  type StateRole,
+  type StateTransition,
+  type TransitionId,
 } from "@gmermaid/ir";
 import { dropList, importedIds, prepareLines, unescapeLabel, type ParseError, type ParseResult, type ParseWarning } from "./common";
 
@@ -14,12 +15,39 @@ import { dropList, importedIds, prepareLines, unescapeLabel, type ParseError, ty
 // [*] start/end (scoped per composite block AND per `--` region), composite
 // `state X { … }` with concurrency regions and a per-block `direction`,
 // <<choice>>/<<fork>>/<<join>>, self-transitions, and notes (inline or block
-// form). Dialect the IR cannot hold is DISCARDED by design, same as `%%`
-// comments: frontmatter, `%%{init}%%` directives, the shared styling
-// statements plus `hide empty description` and `title`, trailing `;`, and
-// `:::className` suffixes on state ids.
+// form), and paint: `classDef`, `class a,b name`, `id:::name` and
+// `style a,b fill:…` on simple states (mermaid paints neither `[*]` nor a
+// composite frame, so paint aimed at one is dropped with a warning). Dialect
+// the IR cannot hold is DISCARDED by design, same as `%%` comments:
+// frontmatter, `%%{init}%%` directives, `click` / `accTitle` / …, `hide empty
+// description` and `title`, and trailing `;`.
 
-const DROPPED = dropList({ extra: ["hide", "title"] });
+const DROPPED = dropList({ extra: ["hide", "title"], keep: ["class", "classDef", "style"] });
+
+/** Pull `X:::cls` suffixes off the ids in the head of a statement (before its
+ * `: description`, outside quotes) — mermaid reads them on a bare id, either
+ * side of a transition, and `id : desc`. */
+function takeClassSuffixes(line: string): { text: string; applied: { token: string; cls: string }[] } {
+  // the head ends at the first `:` that is not part of `:::` and not quoted
+  let head = line.length;
+  let inQuote = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]!;
+    if (c === '"') inQuote = !inQuote;
+    else if (!inQuote && line.startsWith(":::", i)) i += 2;
+    else if (!inQuote && c === ":") {
+      head = i;
+      break;
+    }
+  }
+  const applied: { token: string; cls: string }[] = [];
+  const text =
+    line.slice(0, head).replace(new RegExp(`(\\[\\*\\]|${ID}):::([\\p{L}\\p{N}_-]+)`, "gu"), (_, token: string, cls: string) => {
+      applied.push({ token, cls });
+      return token;
+    }) + line.slice(head);
+  return { text, applied };
+}
 
 // Words mermaid's state grammar claims before it reads an id, verified
 // against mermaid.js itself. A hand-typed id from this list is rejected
@@ -34,7 +62,7 @@ const ID_RE = new RegExp(`^${ID}$`, "u");
 export function parseStateDiagram(code: string): ParseResult<StateIR> {
   const errors: ParseError[] = [];
   const warnings: ParseWarning[] = [];
-  const lines = prepareLines(code, { drop: DROPPED, stripClassSuffix: true, warnings });
+  const lines = prepareLines(code, { drop: DROPPED, warnings });
   // State ids are spelled verbatim in the text, so every id that comes in
   // from it passes the import gate.
   const ids = importedIds(STATE_RESERVED_IDS);
@@ -47,6 +75,8 @@ export function parseStateDiagram(code: string): ParseResult<StateIR> {
   let noteSeq = 0;
   let headerSeen = false;
   let direction: StateIR["direction"];
+  const classDefs = new Map<string, string>();
+  const paints: { line: number; id: string; classes?: string[]; style?: string }[] = [];
 
   // composite nesting: declarations and [*] resolve against the open block
   // and its current `--` region
@@ -90,15 +120,39 @@ export function parseStateDiagram(code: string): ParseResult<StateIR> {
   };
 
   for (let i = 0; i < lines.length; i++) {
-    const { text: line, line: lineNo } = lines[i]!;
+    const { text: raw, line: lineNo } = lines[i]!;
 
     if (!headerSeen) {
-      if (line !== "stateDiagram-v2" && line !== "stateDiagram") {
+      if (raw !== "stateDiagram-v2" && raw !== "stateDiagram") {
         errors.push({ line: lineNo, message: "expected `stateDiagram-v2` header" });
         return { ok: false, errors };
       }
       headerSeen = true;
       continue;
+    }
+
+    // paint statements — ids resolve once every state is known
+    const classDef = raw.match(/^classDef\s+(\S+)\s+(.+)$/);
+    if (classDef) {
+      for (const name of classDef[1]!.split(",")) classDefs.set(name, classDef[2]!.trim());
+      continue;
+    }
+    const applyClass = raw.match(/^class\s+(\S+)\s+(\S+)$/);
+    if (applyClass) {
+      for (const id of applyClass[1]!.split(",")) paints.push({ line: lineNo, id, classes: [applyClass[2]!] });
+      continue;
+    }
+    const style = raw.match(/^style\s+(\S+)\s+(.+)$/);
+    if (style) {
+      for (const id of style[1]!.split(",")) paints.push({ line: lineNo, id, style: style[2]!.trim() });
+      continue;
+    }
+
+    const suffixed = /^[Nn]ote\s/.test(raw) ? { text: raw, applied: [] } : takeClassSuffixes(raw);
+    const line = suffixed.text;
+    for (const { token, cls } of suffixed.applied) {
+      if (token === "[*]") warnings.push({ line: lineNo, message: `[*] cannot be styled; \`:::${cls}\` is dropped` });
+      else paints.push({ line: lineNo, id: token, classes: [cls] });
     }
 
     const dir = line.match(/^direction\s+(TB|LR|BT|RL)$/);
@@ -218,6 +272,24 @@ export function parseStateDiagram(code: string): ParseResult<StateIR> {
   for (const open of stack) errors.push({ line: open.openedAt, message: `unclosed state block: ${open.id}` });
   if (errors.length > 0) return { ok: false, errors };
   warnings.push(...ids.warnings());
+
+  const unpainted: StateIR = { kind: "state", states: order.map((id) => states.get(id)!), transitions, notes };
+  for (const p of paints) {
+    const target = states.get(p.id);
+    if (target === undefined) {
+      warnings.push({ line: p.line, message: `\`${p.id}\` is not a state; its style is dropped` });
+      continue;
+    }
+    const reason = stateStyleRejection(unpainted, target.id);
+    if (reason !== undefined) {
+      warnings.push({ line: p.line, message: `${reason}; the style on \`${p.id}\` is dropped` });
+      continue;
+    }
+    // classes accumulate in order; a later `style` replaces (mermaid's rule)
+    const classes = p.classes !== undefined ? [...new Set([...(target.classes ?? []), ...p.classes])] : target.classes;
+    const style = p.style ?? target.style;
+    states.set(p.id, { ...target, ...(classes !== undefined ? { classes } : {}), ...(style !== undefined ? { style } : {}) });
+  }
   warnings.sort((a, b) => a.line - b.line);
 
   return {
@@ -229,6 +301,7 @@ export function parseStateDiagram(code: string): ParseResult<StateIR> {
       states: order.map((id) => states.get(id)!),
       transitions,
       notes,
+      ...(classDefs.size > 0 ? { classDefs: [...classDefs].map(([name, style]) => ({ name, style })) } : {}),
     },
   };
 }

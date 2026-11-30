@@ -198,3 +198,46 @@ test("a transition names its ends, re-points one and reverses in one action", as
   await expect(editor.getByRole("heading", { name: "State" })).toBeVisible();
   await expect(editor.getByLabel("Label")).toHaveValue("Idle");
 });
+
+test("state paint: classDef/class/style render, round trip, and edit from the property window", async ({ page }) => {
+  const editor = await openEditor(page, "State");
+  await setCode(
+    editor,
+    "stateDiagram-v2\n  [*] --> Still\n  Still --> Moving:::ok\n  state Box {\n    Inner\n  }\n  Moving --> Box\n  classDef breaks fill:#fee2e2,stroke:#dc2626\n  classDef ok fill:#dcfce7\n  class Still breaks\n  style Inner fill:#dbeafe\n",
+  );
+  await expect(element(editor, "Still").locator("rect").first()).toHaveAttribute("fill", "#fee2e2");
+  await expect(element(editor, "Moving").locator("rect").first()).toHaveAttribute("fill", "#dcfce7");
+  await expect(element(editor, "Inner").locator("rect").first()).toHaveAttribute("fill", "#dbeafe");
+  // (the hidden XState pane may say styling is mermaid-only; the Mermaid pane is clean)
+  await expect(editor.locator(".code-warnings:visible")).toHaveCount(0);
+  await expectCode(editor).toContain("class Still breaks");
+  await expectCode(editor).toContain("class Moving ok");
+  await expectCode(editor).toContain("style Inner fill:#dbeafe");
+
+  // the property window shows the class and edits it
+  await element(editor, "Still").click();
+  const classes = editor.getByRole("group", { name: "Classes" });
+  await expect(classes.getByText("breaks")).toBeVisible();
+  await classes.getByRole("button", { name: "Remove class breaks" }).click();
+  await expectCode(editor).not.toContain("class Still breaks");
+  await classes.getByLabel("Add class").selectOption("ok");
+  await expectCode(editor).toContain("class Still ok");
+  await editor.getByRole("group", { name: "Palette" }).getByRole("button", { name: "Purple" }).click();
+  await expectCode(editor).toContain("style Still fill:#f3e8ff,stroke:#9333ea,color:#581c87");
+  await expect(element(editor, "Still").locator("rect").first()).toHaveAttribute("fill", "#f3e8ff");
+
+  // a composite and [*] take no paint
+  await element(editor, "Box").locator("text").first().click();
+  await expect(editor.getByRole("heading", { name: "State" })).toBeVisible();
+  await expect(editor.getByRole("group", { name: "Classes" })).toHaveCount(0);
+  await expect(editor.getByLabel("Style")).toHaveCount(0);
+});
+
+test("state paint on [*] or a composite is dropped with a warning", async ({ page }) => {
+  const editor = await openEditor(page, "State");
+  await setCode(editor, "stateDiagram-v2\n  [*]:::hot --> A\n  state Box {\n    B\n  }\n  classDef hot fill:#f00\n  class Box hot\n");
+  const warnings = editor.locator(".code-warnings:visible");
+  await expect(warnings).toContainText("[*] cannot be styled");
+  await expect(warnings).toContainText("composite state cannot be styled");
+  await expectCode(editor).not.toContain("class Box");
+});

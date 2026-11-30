@@ -1,4 +1,4 @@
-import type { StateIR, StateId, StateNode, StateTransition } from "@gmermaid/ir";
+import { stateStyleRejection, type StateIR, type StateId, type StateNode, type StateTransition } from "@gmermaid/ir";
 
 function escapeLabel(label: string): string {
   // State labels sit inside double quotes or after `:` — same entity set as
@@ -128,6 +128,15 @@ export function stateToMermaid(ir: StateIR): string {
     } else {
       lines.push(`  note ${pos} ${n.target} : ${escapeLabel(n.text)}`);
     }
+  }
+
+  // paint goes at the top level: mermaid ignores a classDef inside a block,
+  // and a top-level `class` / `style` reaches nested states too
+  for (const def of ir.classDefs ?? []) lines.push(`  classDef ${def.name} ${def.style}`);
+  for (const s of ir.states) {
+    if ((s.classes === undefined && s.style === undefined) || stateStyleRejection(ir, s.id) !== undefined) continue;
+    for (const c of s.classes ?? []) lines.push(`  class ${s.id} ${c}`);
+    if (s.style !== undefined) lines.push(`  style ${s.id} ${s.style}`);
   }
 
   return lines.join("\n") + "\n";

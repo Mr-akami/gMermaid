@@ -1,5 +1,5 @@
 import dagre from "@dagrejs/dagre";
-import type { NoteId, StateDirection, StateIR, StateId, StateNode, StateRole, TransitionId } from "@gmermaid/ir";
+import { statePaint, type FlowchartPaint, type NoteId, type StateDirection, type StateIR, type StateId, type StateNode, type StateRole, type TransitionId } from "@gmermaid/ir";
 import { edgeLabelSize } from "./measurer";
 import type { TextMeasurer } from "./measurer";
 import type { Point, Rect } from "./result";
@@ -55,6 +55,8 @@ export interface StateBox {
   readonly composite: boolean;
   /** Nesting depth (0 = top level) — outer frames draw first. */
   readonly depth: number;
+  /** Resolved classDef / style paint; simple states only. */
+  readonly paint?: FlowchartPaint;
 }
 
 /** One concurrency region of a composite. Regions are layout-only: the IR
@@ -586,14 +588,18 @@ export function layoutStateDiagram(ir: StateIR, measure: TextMeasurer): StateLay
   const root = layoutContainer(undefined, ir.direction ?? "TB");
   const rectOf = root.rects;
 
-  const states: StateBox[] = ir.states.map((s) => ({
-    id: s.id,
-    label: s.label,
-    role: s.role,
-    rect: rectOf.get(s.id)!,
-    composite: isComposite(s.id),
-    depth: depth(s),
-  }));
+  const states: StateBox[] = ir.states.map((s) => {
+    const paint = statePaint(ir, s);
+    return {
+      id: s.id,
+      label: s.label,
+      role: s.role,
+      rect: rectOf.get(s.id)!,
+      composite: isComposite(s.id),
+      depth: depth(s),
+      ...(paint !== undefined ? { paint } : {}),
+    };
+  });
 
   const leafRects = states.filter((s) => !s.composite).map((s) => s.rect);
   /** A composite's title band — the strip its label is drawn in. The rest of

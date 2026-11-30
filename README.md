@@ -16,7 +16,7 @@ mermaid.js itself in the test suite.
 | Flowchart | `flowchart` / `graph` | 37 node shapes incl. `@{ shape: … }`, line style and both arrow heads, edge length, subgraphs with direction, colors (`classDef`, `class`, `:::`, `style`, `linkStyle`) |
 | Sequence | `sequenceDiagram` | activations, `box`, `rect`, `create`/`destroy`, 8 participant types, autonumber, notes |
 | Class | `classDiagram` | reversed, two-way and lollipop relations, generics, `*`/`$` classifiers, annotations, notes, namespaces |
-| State | `stateDiagram-v2` | composites, concurrency regions, choice/fork/join, self-transitions, block notes, **editable as an XState v5 machine** |
+| State | `stateDiagram-v2` | composites, concurrency regions, choice/fork/join, self-transitions, block notes, colors on simple states (`classDef`, `class`, `:::`, `style`), **editable as an XState v5 machine** |
 | Requirement | `requirementDiagram` | 6 requirement types, elements, 7 relation types, risk and verify method |
 | User journey | `journey` | sections, tasks, scores, actors |
 | Timeline | `timeline` | sections, periods, multiple events per period |
@@ -54,7 +54,11 @@ never written back to the code.
 Flowcharts keep their colors (`classDef`, `class`, `:::`, `style`,
 `linkStyle`), and a node, subgraph or edge can be marked Added / Removed /
 Changed from the property window, which is how a PR's before/after reads at a
-glance. Every other kind accepts styling and interaction syntax (`classDef`,
+glance. The property window also lists an element's classes, applies any
+`classDef` the diagram defines, and offers a color palette that writes plain
+`fill` / `stroke` / `color` into its `style`. State diagrams keep the same
+colors on simple states (mermaid paints neither `[*]` nor a composite
+frame). Every other kind accepts styling and interaction syntax (`classDef`,
 `style`, `:::`, `click`, `%%` comments) on import and drops it, and each
 dropped statement is listed under the code pane so nothing goes missing
 quietly.

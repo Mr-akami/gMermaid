@@ -1,5 +1,6 @@
-import type { StateDirection, StateNode, StateNote, StateNotePosition, StateTransition } from "@gmermaid/ir";
+import type { StateClassDef, StateDirection, StateNode, StateNote, StateNotePosition, StateTransition } from "@gmermaid/ir";
 import { ConnectorEnds, distinctNames, type ConnectorEndpointOption } from "./ConnectorEnds";
+import { ClassField, StyleField } from "./PaintControls";
 
 /** What the canvas calls a state. `[*]` has no name in the text at all and a
  * `<<choice>>`/`<<fork>>`/`<<join>>` shows none, so those are named by role;
@@ -25,6 +26,9 @@ export type StateSelection =
       /** True when other states live inside this one — only then does a
        * per-block `direction` mean anything. */
       composite: boolean;
+      /** Why this state takes no paint (`[*]`, pseudo-states, composites —
+       * mermaid draws none on them), or undefined when it does. */
+      styleRejection: string | undefined;
     }
   | { kind: "transition"; transition: StateTransition }
   | { kind: "note"; note: StateNote };
@@ -46,6 +50,13 @@ export interface StatePropertyWindowProps {
   readonly onChangeTransitionLabel: (label: string) => void;
   readonly onChangeNoteText: (text: string) => void;
   readonly onChangeNotePosition: (position: StateNotePosition) => void;
+  /** The diagram's `classDef`s — what the Class field offers to apply. */
+  readonly classDefs: readonly StateClassDef[];
+  readonly onSetStateClasses: (classes: readonly string[]) => void;
+  /** Raw mermaid `style` text; "" clears. */
+  readonly onChangeStateStyle: (style: string) => void;
+  /** Move the state's own style into a new classDef `name` and apply it. */
+  readonly onSaveStateStyleAsClass: (name: string) => void;
   readonly onDelete: () => void;
   readonly onEditStart: () => void;
   readonly onEditEnd: () => void;
@@ -106,6 +117,24 @@ export function StatePropertyWindow(props: StatePropertyWindowProps) {
                 ))}
               </select>
             </label>
+          )}
+          {selection.styleRejection === undefined ? (
+            <>
+              <ClassField
+                classes={selection.state.classes ?? []}
+                classDefs={props.classDefs}
+                onChange={props.onSetStateClasses}
+              />
+              <StyleField
+                style={selection.state.style ?? ""}
+                onChange={props.onChangeStateStyle}
+                onEditStart={onEditStart}
+                onEditEnd={onEditEnd}
+                saveAsClass={{ taken: props.classDefs.map((d) => d.name), onSave: props.onSaveStateStyleAsClass }}
+              />
+            </>
+          ) : (
+            selection.composite && <p className="hint">複合状態にはスタイルを付けられません(mermaid は枠に描画しません)</p>
           )}
         </>
       ) : selection.kind === "transition" ? (

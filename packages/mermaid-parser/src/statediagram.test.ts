@@ -267,3 +267,63 @@ stateDiagram;
     expect(sortById(back.ir.states)).toEqual(sortById(ir.states));
   });
 });
+
+describe("state paint", () => {
+  it("reads classDef, class, :::, and style onto simple states, and round trips", () => {
+    const ir = roundTripLenient(`stateDiagram-v2
+  state Box {
+    Inner
+  }
+  [*] --> Still:::hot
+  Still --> Moving : go:::not-a-class
+  classDef hot fill:#fee2e2,stroke:#dc2626
+  classDef cool,calm fill:#dcfce7
+  class Moving,Inner cool
+  style Moving stroke-width:3px
+  style Moving stroke:#000
+`);
+    const by = (id: string) => ir.states.find((s) => s.id === id)!;
+    expect(by("Still").classes).toEqual(["hot"]);
+    expect(by("Moving")).toMatchObject({ classes: ["cool"], style: "stroke:#000" }); // a later style replaces
+    expect(by("Inner").classes).toEqual(["cool"]);
+    expect(ir.transitions.find((t) => t.from === "Still")!.label).toBe("go:::not-a-class");
+    expect(ir.classDefs).toEqual([
+      { name: "hot", style: "fill:#fee2e2,stroke:#dc2626" },
+      { name: "cool", style: "fill:#dcfce7" },
+      { name: "calm", style: "fill:#dcfce7" },
+    ]);
+  });
+
+  it("drops paint on [*], composites and unknown ids with a warning, as mermaid draws none", () => {
+    const result = parseStateDiagram(`stateDiagram-v2
+  [*]:::hot --> A
+  state Box {
+    B
+  }
+  classDef hot fill:#f00
+  class Box hot
+  style ghost fill:#f00
+`);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.warnings.map((w) => w.line)).toEqual([2, 7, 8]);
+    expect(result.ir.states.some((s) => s.classes !== undefined || s.style !== undefined)).toBe(false);
+    expect(stateToMermaid(result.ir)).not.toMatch(/^\s*(class|style) /m);
+  });
+
+  it("emits nothing for a state that became composite after it was painted", () => {
+    const ir: StateIR = {
+      kind: "state",
+      states: [
+        { id: "A" as StateId, label: "A", role: "normal", classes: ["hot"] },
+        { id: "B" as StateId, label: "B", role: "normal", parent: "A" as StateId },
+      ],
+      transitions: [],
+      notes: [],
+      classDefs: [{ name: "hot", style: "fill:#f00" }],
+    };
+    const text = stateToMermaid(ir);
+    expect(text).toContain("classDef hot fill:#f00");
+    expect(text).not.toContain("class A hot");
+  });
+});
